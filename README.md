@@ -2,6 +2,8 @@
 
 This repository contains the implementation and execution instructions for four federated digital twin exemplars. Each exemplar follows a different architectural style: centralized, hierarchical, peer-to-peer, and regional.
 
+The exemplars implement the use cases of the article *"Heterogeneity, autonomy, and distribution: An analytical framework for characterizing and comparing federated digital twins"*, submitted to the journal *Information and Software Technology*. This article extends the Engineering of Digital Twins conference (EDTconf) extended abstract, which introduced Exemplars 1 to 3. Exemplar 4 is new in the extended version.
+
 A video showing how each exemplar is implemented and run: https://youtu.be/AqHc9CWtjuA
 
 ## Repository Structure
