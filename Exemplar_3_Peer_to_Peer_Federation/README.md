@@ -1,6 +1,6 @@
 # Exemplar 3: Peer-to-peer Federation for Anomaly Detection
 
-For a video illustration of the implementation and execution of Exemplar 3, refer to minute 06:22 of the following video: https://youtu.be/ZBd1h645gfw
+For a video illustration of the implementation and execution of Exemplar 3, refer to minute 06:23 of the following video: https://youtu.be/AqHc9CWtjuA
 
 ## Overview
 A set of ten Digital Twins (DTs) is deployed across trees belonging to the same orchard, measuring leaf-turgor pressure (a water stress indicator). Each tree DT periodically sends heartbeat messages to all other DTs to announce its presence. For anomaly detection, each DT reads sensor data directly from every peer's AAS server, computes the population mean and standard deviation, and compares its own reading against the group. 
@@ -18,7 +18,7 @@ The architecture is flat and symmetric:
 - Peer Liveness Tracking: A heartbeat-based mechanism lets each DT know which peers are currently active. If a peer stops sending heartbeats, it is automatically removed from the registry after a configurable timeout. Rejoining is automatic when heartbeats resume.
 - No central component: All coordination, comparison, and decision logic resides within each DT. There is no federation coordinator.
 
-<img width="322" height="295" alt="image" src="https://github.com/user-attachments/assets/e7184f5c-fff3-4a0a-9e4b-f5853c6ce8cb" />
+<img width="850" height="443" alt="fig4" src="https://github.com/user-attachments/assets/b9ee8c38-6cb3-44f1-9011-ccce14e82517" />
 
 The numbered circles of the figure correspond to the following steps:
 
