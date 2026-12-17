@@ -1,6 +1,6 @@
 # Exemplar 2: Hierarchical Federation for Precision Irrigation
 
-For a video illustration of the implementation and execution of Exemplar 2, refer to minute 03:24 of the following video: https://youtu.be/ZBd1h645gfw
+For a video illustration of the implementation and execution of Exemplar 2, refer to minute 03:25 of the following video: [https://youtu.be/ZBd1h645gfw](https://youtu.be/AqHc9CWtjuA)
 
 ## Overview
 
@@ -20,7 +20,7 @@ The hierarchy has three levels:
 The Sprinkler DT also belongs to Level 1: Monitors water flow and pressure; receives irrigation commands from the Farm DT.
 - Level 2. Farm DT: Orchestrates the federation. It periodically queries Tree DTs for stress index and triggers irrigation commands to Sprinkler DTs when needed.
 
-<img width="556" height="329" alt="image" src="https://github.com/user-attachments/assets/e4523bc6-2853-4113-a9de-778b3dc95a4c" />
+<img width="800" height="380" alt="fig3" src="https://github.com/user-attachments/assets/9cb173e5-2423-471d-aa1c-b121b218a758" />
 
 The numbered circles of the figure correspond to the following steps:
 
