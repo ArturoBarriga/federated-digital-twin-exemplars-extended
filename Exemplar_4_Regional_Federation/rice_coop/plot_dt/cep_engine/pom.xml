@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Build of the CEP engine of the rice plot DTs (Esper + a small HTTP server) -->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <groupId>edt.exemplars</groupId>
+  <artifactId>cep-engine</artifactId>
+  <version>1.0</version>
+  <packaging>jar</packaging>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <esper.version>8.9.0</esper.version>
+  </properties>
+
+  <dependencies>
+    <!-- Esper: event types, EPL compiler, and runtime -->
+    <dependency>
+      <groupId>com.espertech</groupId>
+      <artifactId>esper-common</artifactId>
+      <version>${esper.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.espertech</groupId>
+      <artifactId>esper-compiler</artifactId>
+      <version>${esper.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>com.espertech</groupId>
+      <artifactId>esper-runtime</artifactId>
+      <version>${esper.version}</version>
+    </dependency>
+    <!-- JSON parsing of the events and responses -->
+    <dependency>
+      <groupId>com.google.code.gson</groupId>
+      <artifactId>gson</artifactId>
+      <version>2.10.1</version>
+    </dependency>
+    <!-- Logging backend used by Esper -->
+    <dependency>
+      <groupId>org.slf4j</groupId>
+      <artifactId>slf4j-simple</artifactId>
+      <version>1.7.36</version>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <sourceDirectory>src</sourceDirectory>
+    <finalName>cep-engine</finalName>
+  </build>
+</project>

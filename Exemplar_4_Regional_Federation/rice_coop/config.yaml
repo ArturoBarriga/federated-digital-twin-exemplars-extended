@@ -1,0 +1,18 @@
+# Configuration maintained by the rice cooperative (mounted in its cooperative DT).
+cooperative_id: rice_cooperative
+crop: rice
+
+# Demonstration credential (the agreement only stores its SHA-256 hash)
+credential: "demo-e50e090366de292673d55de4afdd3d13"
+
+vocabulary:
+  healthy: none
+  diseases:
+    - PYRIOR            # rice blast (Pyricularia oryzae)
+    - COCHMI            # brown spot (Cochliobolus miyabeanus)
+
+susceptibility:
+  PYRIOR: [rice]
+  COCHMI: [rice]
+
+translations: {}

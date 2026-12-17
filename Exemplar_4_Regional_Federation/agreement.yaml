@@ -1,0 +1,21 @@
+# Alert-sharing agreement signed by the three cooperatives (mounted in the cooperative DTs).
+
+# AAS operation through which the cooperative DTs exchange alerts
+operation: outbreak_alert
+
+members:
+  tomato_cooperative:
+    crop: tomato
+    aas_url: http://tomato-coop-aas:8081
+    submodel_id: https://edt.local/aas/tomato_cooperative/submodels/outbreak_alerts
+    credential_sha256: 48d60d97642a8d64f7780142d0cb483fe3782ff9c4b83b8aeacaf86ec6180bc7
+  pepper_cooperative:
+    crop: pepper
+    aas_url: http://pepper-coop-aas:8081
+    submodel_id: https://edt.local/aas/pepper_cooperative/submodels/outbreak_alerts
+    credential_sha256: a33b005852f18267a0afc08fe0b650f255e178481675b0dafab243b03f94b436
+  rice_cooperative:
+    crop: rice
+    aas_url: http://rice-coop-aas:8081
+    submodel_id: https://edt.local/aas/rice_cooperative/submodels/outbreak_alerts
+    credential_sha256: a5b8ab57d55bcff4be3c95d232ea029a9c892c3d41a8b02fd83bed446086d57d

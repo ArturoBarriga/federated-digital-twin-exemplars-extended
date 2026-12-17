@@ -1,0 +1,20 @@
+# Configuration maintained by the tomato cooperative (mounted in its cooperative DT).
+cooperative_id: tomato_cooperative
+crop: tomato
+
+# Demonstration credential (the agreement only stores its SHA-256 hash)
+credential: "demo-2348242a3f807e40ad63ccc560b5742b"
+
+vocabulary:
+  healthy: healthy
+  diseases:
+    - spotted_wilt      # tomato spotted wilt virus (TSWV)
+    - late_blight       # Phytophthora infestans
+
+susceptibility:
+  spotted_wilt: [tomato, pepper]
+  late_blight: [tomato]
+
+translations:
+  pepper_cooperative:
+    TSWV: spotted_wilt

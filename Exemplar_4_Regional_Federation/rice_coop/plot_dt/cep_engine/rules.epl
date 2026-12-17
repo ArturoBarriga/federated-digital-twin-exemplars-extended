@@ -1,0 +1,36 @@
+// Expert rules of the rice cooperative, one per disease, written in the
+// Event Processing Language (EPL) of Esper.
+
+// Rice blast (Pyricularia oryzae, EPPO code PYRIOR).
+// Leaves wet and air close to saturation for 10 hours (40 readings),
+// with a mild mean temperature.
+@name('PYRIOR')
+select 'PYRIOR' as disease,
+       count(*) as readings,
+       min(leaf_wetness) as min_leaf_wetness,
+       min(relative_humidity) as min_relative_humidity,
+       avg(air_temperature) as avg_air_temperature
+from PlotReading#length(40)
+having count(*) = 40
+   and min(leaf_wetness) >= 85
+   and min(relative_humidity) >= 90
+   and avg(air_temperature) >= 20
+   and avg(air_temperature) < 28;
+
+// Brown spot (Cochliobolus miyabeanus, EPPO code COCHMI).
+// Plot without floodwater for 8 hours (32 readings), which stresses the crop,
+// under warm and humid conditions.
+@name('COCHMI')
+select 'COCHMI' as disease,
+       count(*) as readings,
+       max(floodwater_level) as max_floodwater_level,
+       min(leaf_wetness) as min_leaf_wetness,
+       min(relative_humidity) as min_relative_humidity,
+       avg(air_temperature) as avg_air_temperature
+from PlotReading#length(32)
+having count(*) = 32
+   and max(floodwater_level) <= 1
+   and min(leaf_wetness) >= 60
+   and min(relative_humidity) >= 85
+   and avg(air_temperature) >= 25
+   and avg(air_temperature) <= 35;

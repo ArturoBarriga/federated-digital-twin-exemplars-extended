@@ -1,0 +1,747 @@
+
+version: "3.8"
+
+# Regional federation for the early detection of crop disease outbreaks.
+# Three cooperatives (tomato, pepper, rice), each with its plot DTs and its
+# cooperative DT. Each cooperative groups together:
+#   - the DT platform of its plot DTs (Eclipse Ditto, FIWARE Orion-LD, Eclipse BaSyx)
+#   - per plot: simulator + logic + internal services (preprocessor, classifier, CEP engine)
+#   - its cooperative DT (BaSyx AAS server + init + logic)
+#   - its adapter between the AAS of the cooperative DT and the plot DTs (tomato and pepper)
+#
+# The following variables can be overridden to speed up a demonstration (see demo.env):
+#   SECONDS_PER_DAY       duration of one day of the assessment schedule (default 86400)
+#   TOMATO_SYNC_SECONDS   period of the tomato cameras (default 3600, i.e., 1 hour)
+#   PEPPER_SYNC_SECONDS   period of the pepper sensors (default 300, i.e., 5 minutes)
+#   RICE_SYNC_SECONDS     period of the rice sensors (default 900, i.e., 15 minutes)
+
+# Assessment schedule shared by all plot DTs
+x-schedule: &schedule
+  ASSESSMENT_INTERVAL_DAYS: 7
+  ALERT_ASSESSMENT_INTERVAL_DAYS: 1
+  ALERT_DURATION_DAYS: 15
+  SECONDS_PER_DAY: ${SECONDS_PER_DAY:-86400}
+  INITIAL_ASSESSMENT_DELAY_SECONDS: ${INITIAL_ASSESSMENT_DELAY_SECONDS:-180}
+  ALERT_POLL_SECONDS: ${ALERT_POLL_SECONDS:-30}
+
+# Eclipse Ditto services of the tomato cooperative, with the memory of the JVM bounded
+x-ditto: &ditto
+  mem_limit: 768m
+  environment:
+    MONGO_DB_HOSTNAME: tomato-mongodb
+    MONGO_DB_PORT: 27017
+    MONGO_DB_DATABASE: ditto
+    BIND_HOSTNAME: 0.0.0.0
+    ENABLE_PRE_AUTHENTICATION: "true"
+    JAVA_TOOL_OPTIONS: -XX:ActiveProcessorCount=2 -Xmx256m -Xss512k
+  networks:
+    regional-net:
+      aliases: [ditto-cluster]
+
+# Eclipse BaSyx AAS servers (cooperative DTs and rice plot DTs), with the memory of the JVM bounded
+x-basyx: &basyx
+  image: eclipsebasyx/aas-environment:2.0.0-milestone-08
+  environment:
+    JAVA_TOOL_OPTIONS: -Xmx192m -Xss512k -XX:+UseSerialGC -XX:TieredStopAtLevel=1
+    MALLOC_ARENA_MAX: 2
+  networks: [regional-net]
+
+# Cooperative DT (same implementation for the three cooperatives)
+x-coop-init: &coop-init
+  build: ./cooperative_dt/init
+  image: regional-coop-init
+  networks: [regional-net]
+  restart: "no"
+
+x-coop-logic: &coop-logic
+  build: ./cooperative_dt/logic
+  image: regional-coop-logic
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-coop-env: &coop-env
+  ALERT_DURATION_DAYS: 15
+  SECONDS_PER_DAY: ${SECONDS_PER_DAY:-86400}
+
+# Tomato plot DTs
+x-tomato-simulator: &tomato-simulator
+  build: ./tomato_coop/plot_dt/simulator
+  image: regional-tomato-plot-simulator
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-tomato-logic: &tomato-logic
+  build: ./tomato_coop/plot_dt/logic
+  image: regional-tomato-plot-logic
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-tomato-preprocessor: &tomato-preprocessor
+  build:
+    context: ./tomato_coop/plot_dt/preprocessor
+    dockerfile: dockerfile
+  image: regional-tomato-plot-preprocessor
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-tomato-cnn-model: &tomato-cnn-model
+  build:
+    context: ./tomato_coop/plot_dt/cnn_model
+    dockerfile: dockerfile
+  image: regional-tomato-plot-cnn-model
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-tomato-logic-env: &tomato-logic-env
+  <<: *schedule
+  DITTO_URL: http://tomato-ditto-gateway:8080
+  ADAPTER_URL: http://tomato-adapter:8001
+  HEALTHY_LABEL: healthy
+
+x-tomato-simulator-env: &tomato-simulator-env
+  DITTO_URL: http://tomato-ditto-gateway:8080
+  SYNC_INTERVAL_SECONDS: ${TOMATO_SYNC_SECONDS:-3600}
+  IMAGES_PER_CAPTURE: 4
+
+# Pepper plot DTs
+x-pepper-simulator: &pepper-simulator
+  build: ./pepper_coop/plot_dt/simulator
+  image: regional-pepper-plot-simulator
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-pepper-logic: &pepper-logic
+  build: ./pepper_coop/plot_dt/logic
+  image: regional-pepper-plot-logic
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-pepper-preprocessor: &pepper-preprocessor
+  build:
+    context: ./pepper_coop/plot_dt/preprocessor
+    dockerfile: dockerfile
+  image: regional-pepper-plot-preprocessor
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-pepper-svm-model: &pepper-svm-model
+  build:
+    context: ./pepper_coop/plot_dt/svm_model
+    dockerfile: dockerfile
+  image: regional-pepper-plot-svm-model
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-pepper-logic-env: &pepper-logic-env
+  <<: *schedule
+  NGSILD_URL: http://pepper-orion-ld:1026
+  ADAPTER_URL: http://pepper-adapter:8001
+  HEALTHY_LABEL: no_disease
+
+x-pepper-simulator-env: &pepper-simulator-env
+  NGSILD_URL: http://pepper-orion-ld:1026
+  SYNC_INTERVAL_SECONDS: ${PEPPER_SYNC_SECONDS:-300}
+
+# Rice plot DTs
+x-rice-simulator: &rice-simulator
+  build: ./rice_coop/plot_dt/simulator
+  image: regional-rice-plot-simulator
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-rice-logic: &rice-logic
+  build: ./rice_coop/plot_dt/logic
+  image: regional-rice-plot-logic
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-rice-cep-engine: &rice-cep-engine
+  build: ./rice_coop/plot_dt/cep_engine
+  image: regional-rice-plot-cep-engine
+  networks: [regional-net]
+  restart: unless-stopped
+
+x-rice-logic-env: &rice-logic-env
+  <<: *schedule
+  AAS_URL: http://rice-plots-aas:8081
+  COOPERATIVE_ID: rice_cooperative
+  COOP_AAS_URL: http://rice-coop-aas:8081
+  HEALTHY_LABEL: "none"
+  SYNC_INTERVAL_SECONDS: ${RICE_SYNC_SECONDS:-900}
+
+x-rice-simulator-env: &rice-simulator-env
+  AAS_URL: http://rice-plots-aas:8081
+  SYNC_INTERVAL_SECONDS: ${RICE_SYNC_SECONDS:-900}
+
+
+networks:
+  regional-net:
+    driver: bridge
+
+services:
+
+  #########################################################
+  # TOMATO COOPERATIVE — plot DTs on Eclipse Ditto
+  #########################################################
+  tomato-mongodb:
+    image: mongo:7.0
+    container_name: tomato-mongodb
+    networks: [regional-net]
+
+  tomato-ditto-policies:
+    <<: *ditto
+    image: eclipse/ditto-policies:3.9.1
+    container_name: tomato-ditto-policies
+
+  tomato-ditto-things:
+    <<: *ditto
+    image: eclipse/ditto-things:3.9.1
+    container_name: tomato-ditto-things
+    depends_on:
+      - tomato-ditto-policies
+
+  tomato-ditto-thingsearch:
+    <<: *ditto
+    image: eclipse/ditto-things-search:3.9.1
+    container_name: tomato-ditto-thingsearch
+    depends_on:
+      - tomato-ditto-policies
+
+  tomato-ditto-gateway:
+    <<: *ditto
+    image: eclipse/ditto-gateway:3.9.1
+    container_name: tomato-ditto-gateway
+    ports: ["8180:8080"]
+    depends_on:
+      - tomato-ditto-policies
+
+  # One-shot container that creates the Ditto policy + the four plot things
+  # Exits after initialisation
+  tomato-plots-init:
+    build: ./tomato_coop/plot_dt/init
+    image: regional-tomato-plots-init
+    container_name: tomato-plots-init
+    environment:
+      DITTO_URL: http://tomato-ditto-gateway:8080
+      COOPERATIVE_ID: tomato_cooperative
+      PLOT_COUNT: 4
+      HEALTHY_LABEL: healthy
+    depends_on: [tomato-ditto-gateway]
+    networks: [regional-net]
+    restart: "no"
+
+  # Tomato plot 1
+  tomato-plot1-simulator:
+    <<: *tomato-simulator
+    container_name: tomato-plot1-simulator
+    ports: ["9101:5012"]
+    environment:
+      <<: *tomato-simulator-env
+      PLOT_ID: tomato_plot_1
+    depends_on: [tomato-plots-init]
+
+  tomato-plot1-logic:
+    <<: *tomato-logic
+    container_name: tomato-plot1-logic
+    ports: ["8101:5000"]
+    environment:
+      <<: *tomato-logic-env
+      PLOT_ID: tomato_plot_1
+      PREPROCESSOR_URL: http://tomato-plot1-preprocessor:8000
+      CNN_MODEL_URL: http://tomato-plot1-cnn-model:8000
+    depends_on: [tomato-plots-init, tomato-plot1-preprocessor, tomato-plot1-cnn-model]
+
+  tomato-plot1-preprocessor:
+    <<: *tomato-preprocessor
+    container_name: tomato-plot1-preprocessor
+
+  tomato-plot1-cnn-model:
+    <<: *tomato-cnn-model
+    container_name: tomato-plot1-cnn-model
+
+  # Tomato plot 2
+  tomato-plot2-simulator:
+    <<: *tomato-simulator
+    container_name: tomato-plot2-simulator
+    ports: ["9102:5012"]
+    environment:
+      <<: *tomato-simulator-env
+      PLOT_ID: tomato_plot_2
+    depends_on: [tomato-plots-init]
+
+  tomato-plot2-logic:
+    <<: *tomato-logic
+    container_name: tomato-plot2-logic
+    ports: ["8102:5000"]
+    environment:
+      <<: *tomato-logic-env
+      PLOT_ID: tomato_plot_2
+      PREPROCESSOR_URL: http://tomato-plot2-preprocessor:8000
+      CNN_MODEL_URL: http://tomato-plot2-cnn-model:8000
+    depends_on: [tomato-plots-init, tomato-plot2-preprocessor, tomato-plot2-cnn-model]
+
+  tomato-plot2-preprocessor:
+    <<: *tomato-preprocessor
+    container_name: tomato-plot2-preprocessor
+
+  tomato-plot2-cnn-model:
+    <<: *tomato-cnn-model
+    container_name: tomato-plot2-cnn-model
+
+  # Tomato plot 3
+  tomato-plot3-simulator:
+    <<: *tomato-simulator
+    container_name: tomato-plot3-simulator
+    ports: ["9103:5012"]
+    environment:
+      <<: *tomato-simulator-env
+      PLOT_ID: tomato_plot_3
+    depends_on: [tomato-plots-init]
+
+  tomato-plot3-logic:
+    <<: *tomato-logic
+    container_name: tomato-plot3-logic
+    ports: ["8103:5000"]
+    environment:
+      <<: *tomato-logic-env
+      PLOT_ID: tomato_plot_3
+      PREPROCESSOR_URL: http://tomato-plot3-preprocessor:8000
+      CNN_MODEL_URL: http://tomato-plot3-cnn-model:8000
+    depends_on: [tomato-plots-init, tomato-plot3-preprocessor, tomato-plot3-cnn-model]
+
+  tomato-plot3-preprocessor:
+    <<: *tomato-preprocessor
+    container_name: tomato-plot3-preprocessor
+
+  tomato-plot3-cnn-model:
+    <<: *tomato-cnn-model
+    container_name: tomato-plot3-cnn-model
+
+  # Tomato plot 4
+  tomato-plot4-simulator:
+    <<: *tomato-simulator
+    container_name: tomato-plot4-simulator
+    ports: ["9104:5012"]
+    environment:
+      <<: *tomato-simulator-env
+      PLOT_ID: tomato_plot_4
+    depends_on: [tomato-plots-init]
+
+  tomato-plot4-logic:
+    <<: *tomato-logic
+    container_name: tomato-plot4-logic
+    ports: ["8104:5000"]
+    environment:
+      <<: *tomato-logic-env
+      PLOT_ID: tomato_plot_4
+      PREPROCESSOR_URL: http://tomato-plot4-preprocessor:8000
+      CNN_MODEL_URL: http://tomato-plot4-cnn-model:8000
+    depends_on: [tomato-plots-init, tomato-plot4-preprocessor, tomato-plot4-cnn-model]
+
+  tomato-plot4-preprocessor:
+    <<: *tomato-preprocessor
+    container_name: tomato-plot4-preprocessor
+
+  tomato-plot4-cnn-model:
+    <<: *tomato-cnn-model
+    container_name: tomato-plot4-cnn-model
+
+  # Tomato cooperative DT (AAS on Eclipse BaSyx)
+  tomato-coop-aas:
+    <<: *basyx
+    container_name: tomato-coop-aas
+    ports: ["8181:8081"]
+
+  tomato-coop-init:
+    <<: *coop-init
+    container_name: tomato-coop-init
+    environment:
+      AAS_URL: http://tomato-coop-aas:8081
+      COOPERATIVE_ID: tomato_cooperative
+      CROP: tomato
+      PLOT_IDS: tomato_plot_1,tomato_plot_2,tomato_plot_3,tomato_plot_4
+      HEALTHY_LABEL: healthy
+      DELEGATE_BASE: http://tomato-coop-logic:5000/invoke
+    depends_on: [tomato-coop-aas]
+
+  tomato-coop-logic:
+    <<: *coop-logic
+    container_name: tomato-coop-logic
+    ports: ["8100:5000"]
+    volumes:
+      - ./tomato_coop/config.yaml:/app/config.yaml:ro
+      - ./agreement.yaml:/app/agreement.yaml:ro
+    environment:
+      <<: *coop-env
+      AAS_URL: http://tomato-coop-aas:8081
+      PLOTS_AAS_URL: http://tomato-adapter:8001
+      PLOT_IDS: tomato_plot_1,tomato_plot_2,tomato_plot_3,tomato_plot_4
+    depends_on: [tomato-coop-init]
+
+  # Adapter between the AAS of the cooperative DT and the Ditto things of the plot DTs
+  tomato-adapter:
+    build: ./tomato_coop/adapter
+    image: regional-tomato-adapter
+    container_name: tomato-adapter
+    ports: ["8111:8001"]
+    environment:
+      DITTO_URL: http://tomato-ditto-gateway:8080
+      COOP_AAS_URL: http://tomato-coop-aas:8081
+      COOPERATIVE_ID: tomato_cooperative
+      PLOT_IDS: tomato_plot_1,tomato_plot_2,tomato_plot_3,tomato_plot_4
+      HEALTHY_LABEL: healthy
+      ADAPTER_PORT: 8001
+    depends_on: [tomato-ditto-gateway, tomato-coop-aas]
+    networks: [regional-net]
+    restart: unless-stopped
+
+  #########################################################
+  # PEPPER COOPERATIVE — plot DTs on FIWARE Orion-LD (NGSI-LD)
+  #########################################################
+  pepper-mongodb:
+    image: mongo:7.0
+    container_name: pepper-mongodb
+    networks: [regional-net]
+
+  pepper-orion-ld:
+    image: fiware/orion-ld:1.7.0
+    container_name: pepper-orion-ld
+    ports: ["8280:1026"]
+    environment:
+      - MONGO_HOST=pepper-mongodb
+      - MONGO_PORT=27017
+    command: -dbhost pepper-mongodb -db orion -logForHumans -mongocOnly
+    depends_on:
+      - pepper-mongodb
+    networks: [regional-net]
+
+  # One-shot container that creates the three plot entities
+  pepper-plots-init:
+    build: ./pepper_coop/plot_dt/init
+    image: regional-pepper-plots-init
+    container_name: pepper-plots-init
+    environment:
+      NGSILD_URL: http://pepper-orion-ld:1026
+      COOPERATIVE_ID: pepper_cooperative
+      PLOT_COUNT: 3
+      HEALTHY_LABEL: no_disease
+    depends_on: [pepper-orion-ld]
+    networks: [regional-net]
+    restart: "no"
+
+  # Pepper plot 1
+  pepper-plot1-simulator:
+    <<: *pepper-simulator
+    container_name: pepper-plot1-simulator
+    ports: ["9201:5012"]
+    environment:
+      <<: *pepper-simulator-env
+      PLOT_ID: pepper_plot_1
+    depends_on: [pepper-plots-init]
+
+  pepper-plot1-logic:
+    <<: *pepper-logic
+    container_name: pepper-plot1-logic
+    ports: ["8201:5000"]
+    environment:
+      <<: *pepper-logic-env
+      PLOT_ID: pepper_plot_1
+      PREPROCESSOR_URL: http://pepper-plot1-preprocessor:8000
+      SVM_MODEL_URL: http://pepper-plot1-svm-model:8000
+    depends_on: [pepper-plots-init, pepper-plot1-preprocessor, pepper-plot1-svm-model]
+
+  pepper-plot1-preprocessor:
+    <<: *pepper-preprocessor
+    container_name: pepper-plot1-preprocessor
+
+  pepper-plot1-svm-model:
+    <<: *pepper-svm-model
+    container_name: pepper-plot1-svm-model
+
+  # Pepper plot 2
+  pepper-plot2-simulator:
+    <<: *pepper-simulator
+    container_name: pepper-plot2-simulator
+    ports: ["9202:5012"]
+    environment:
+      <<: *pepper-simulator-env
+      PLOT_ID: pepper_plot_2
+    depends_on: [pepper-plots-init]
+
+  pepper-plot2-logic:
+    <<: *pepper-logic
+    container_name: pepper-plot2-logic
+    ports: ["8202:5000"]
+    environment:
+      <<: *pepper-logic-env
+      PLOT_ID: pepper_plot_2
+      PREPROCESSOR_URL: http://pepper-plot2-preprocessor:8000
+      SVM_MODEL_URL: http://pepper-plot2-svm-model:8000
+    depends_on: [pepper-plots-init, pepper-plot2-preprocessor, pepper-plot2-svm-model]
+
+  pepper-plot2-preprocessor:
+    <<: *pepper-preprocessor
+    container_name: pepper-plot2-preprocessor
+
+  pepper-plot2-svm-model:
+    <<: *pepper-svm-model
+    container_name: pepper-plot2-svm-model
+
+  # Pepper plot 3
+  pepper-plot3-simulator:
+    <<: *pepper-simulator
+    container_name: pepper-plot3-simulator
+    ports: ["9203:5012"]
+    environment:
+      <<: *pepper-simulator-env
+      PLOT_ID: pepper_plot_3
+    depends_on: [pepper-plots-init]
+
+  pepper-plot3-logic:
+    <<: *pepper-logic
+    container_name: pepper-plot3-logic
+    ports: ["8203:5000"]
+    environment:
+      <<: *pepper-logic-env
+      PLOT_ID: pepper_plot_3
+      PREPROCESSOR_URL: http://pepper-plot3-preprocessor:8000
+      SVM_MODEL_URL: http://pepper-plot3-svm-model:8000
+    depends_on: [pepper-plots-init, pepper-plot3-preprocessor, pepper-plot3-svm-model]
+
+  pepper-plot3-preprocessor:
+    <<: *pepper-preprocessor
+    container_name: pepper-plot3-preprocessor
+
+  pepper-plot3-svm-model:
+    <<: *pepper-svm-model
+    container_name: pepper-plot3-svm-model
+
+  # Pepper cooperative DT (AAS on Eclipse BaSyx)
+  pepper-coop-aas:
+    <<: *basyx
+    container_name: pepper-coop-aas
+    ports: ["8281:8081"]
+
+  pepper-coop-init:
+    <<: *coop-init
+    container_name: pepper-coop-init
+    environment:
+      AAS_URL: http://pepper-coop-aas:8081
+      COOPERATIVE_ID: pepper_cooperative
+      CROP: pepper
+      PLOT_IDS: pepper_plot_1,pepper_plot_2,pepper_plot_3
+      HEALTHY_LABEL: no_disease
+      DELEGATE_BASE: http://pepper-coop-logic:5000/invoke
+    depends_on: [pepper-coop-aas]
+
+  pepper-coop-logic:
+    <<: *coop-logic
+    container_name: pepper-coop-logic
+    ports: ["8200:5000"]
+    volumes:
+      - ./pepper_coop/config.yaml:/app/config.yaml:ro
+      - ./agreement.yaml:/app/agreement.yaml:ro
+    environment:
+      <<: *coop-env
+      AAS_URL: http://pepper-coop-aas:8081
+      PLOTS_AAS_URL: http://pepper-adapter:8001
+      PLOT_IDS: pepper_plot_1,pepper_plot_2,pepper_plot_3
+    depends_on: [pepper-coop-init]
+
+  # Adapter between the AAS of the cooperative DT and the NGSI-LD entities of the plot DTs
+  pepper-adapter:
+    build: ./pepper_coop/adapter
+    image: regional-pepper-adapter
+    container_name: pepper-adapter
+    ports: ["8211:8001"]
+    environment:
+      NGSILD_URL: http://pepper-orion-ld:1026
+      COOP_AAS_URL: http://pepper-coop-aas:8081
+      COOPERATIVE_ID: pepper_cooperative
+      PLOT_IDS: pepper_plot_1,pepper_plot_2,pepper_plot_3
+      HEALTHY_LABEL: no_disease
+      ADAPTER_PORT: 8001
+    depends_on: [pepper-orion-ld, pepper-coop-aas]
+    networks: [regional-net]
+    restart: unless-stopped
+
+  #########################################################
+  # RICE COOPERATIVE — plot DTs as AASs on Eclipse BaSyx
+  #########################################################
+  # AAS server that hosts the AASs of the five rice plot DTs
+  rice-plots-aas:
+    <<: *basyx
+    container_name: rice-plots-aas
+    ports: ["8380:8081"]
+
+  # One-shot container that creates the five plot shells + submodels
+  rice-plots-init:
+    build: ./rice_coop/plot_dt/init
+    image: regional-rice-plots-init
+    container_name: rice-plots-init
+    environment:
+      AAS_URL: http://rice-plots-aas:8081
+      COOPERATIVE_ID: rice_cooperative
+      PLOT_COUNT: 5
+      HEALTHY_LABEL: "none"
+    depends_on: [rice-plots-aas]
+    networks: [regional-net]
+    restart: "no"
+
+  # Rice plot 1
+  rice-plot1-simulator:
+    <<: *rice-simulator
+    container_name: rice-plot1-simulator
+    ports: ["9301:5012"]
+    environment:
+      <<: *rice-simulator-env
+      PLOT_ID: rice_plot_1
+    depends_on: [rice-plots-init]
+
+  rice-plot1-logic:
+    <<: *rice-logic
+    container_name: rice-plot1-logic
+    ports: ["8301:5000"]
+    environment:
+      <<: *rice-logic-env
+      PLOT_ID: rice_plot_1
+      CEP_ENGINE_URL: http://rice-plot1-cep-engine:8000
+    depends_on: [rice-plots-init, rice-plot1-cep-engine]
+
+  rice-plot1-cep-engine:
+    <<: *rice-cep-engine
+    container_name: rice-plot1-cep-engine
+    ports: ["8311:8000"]
+
+  # Rice plot 2
+  rice-plot2-simulator:
+    <<: *rice-simulator
+    container_name: rice-plot2-simulator
+    ports: ["9302:5012"]
+    environment:
+      <<: *rice-simulator-env
+      PLOT_ID: rice_plot_2
+    depends_on: [rice-plots-init]
+
+  rice-plot2-logic:
+    <<: *rice-logic
+    container_name: rice-plot2-logic
+    ports: ["8302:5000"]
+    environment:
+      <<: *rice-logic-env
+      PLOT_ID: rice_plot_2
+      CEP_ENGINE_URL: http://rice-plot2-cep-engine:8000
+    depends_on: [rice-plots-init, rice-plot2-cep-engine]
+
+  rice-plot2-cep-engine:
+    <<: *rice-cep-engine
+    container_name: rice-plot2-cep-engine
+    ports: ["8312:8000"]
+
+  # Rice plot 3
+  rice-plot3-simulator:
+    <<: *rice-simulator
+    container_name: rice-plot3-simulator
+    ports: ["9303:5012"]
+    environment:
+      <<: *rice-simulator-env
+      PLOT_ID: rice_plot_3
+    depends_on: [rice-plots-init]
+
+  rice-plot3-logic:
+    <<: *rice-logic
+    container_name: rice-plot3-logic
+    ports: ["8303:5000"]
+    environment:
+      <<: *rice-logic-env
+      PLOT_ID: rice_plot_3
+      CEP_ENGINE_URL: http://rice-plot3-cep-engine:8000
+    depends_on: [rice-plots-init, rice-plot3-cep-engine]
+
+  rice-plot3-cep-engine:
+    <<: *rice-cep-engine
+    container_name: rice-plot3-cep-engine
+    ports: ["8313:8000"]
+
+  # Rice plot 4
+  rice-plot4-simulator:
+    <<: *rice-simulator
+    container_name: rice-plot4-simulator
+    ports: ["9304:5012"]
+    environment:
+      <<: *rice-simulator-env
+      PLOT_ID: rice_plot_4
+    depends_on: [rice-plots-init]
+
+  rice-plot4-logic:
+    <<: *rice-logic
+    container_name: rice-plot4-logic
+    ports: ["8304:5000"]
+    environment:
+      <<: *rice-logic-env
+      PLOT_ID: rice_plot_4
+      CEP_ENGINE_URL: http://rice-plot4-cep-engine:8000
+    depends_on: [rice-plots-init, rice-plot4-cep-engine]
+
+  rice-plot4-cep-engine:
+    <<: *rice-cep-engine
+    container_name: rice-plot4-cep-engine
+    ports: ["8314:8000"]
+
+  # Rice plot 5
+  rice-plot5-simulator:
+    <<: *rice-simulator
+    container_name: rice-plot5-simulator
+    ports: ["9305:5012"]
+    environment:
+      <<: *rice-simulator-env
+      PLOT_ID: rice_plot_5
+    depends_on: [rice-plots-init]
+
+  rice-plot5-logic:
+    <<: *rice-logic
+    container_name: rice-plot5-logic
+    ports: ["8305:5000"]
+    environment:
+      <<: *rice-logic-env
+      PLOT_ID: rice_plot_5
+      CEP_ENGINE_URL: http://rice-plot5-cep-engine:8000
+    depends_on: [rice-plots-init, rice-plot5-cep-engine]
+
+  rice-plot5-cep-engine:
+    <<: *rice-cep-engine
+    container_name: rice-plot5-cep-engine
+    ports: ["8315:8000"]
+
+  # Rice cooperative DT (AAS on Eclipse BaSyx). It accesses its plot DTs directly,
+  # since they are also AASs, so the rice cooperative needs no adapter
+  rice-coop-aas:
+    <<: *basyx
+    container_name: rice-coop-aas
+    ports: ["8381:8081"]
+
+  rice-coop-init:
+    <<: *coop-init
+    container_name: rice-coop-init
+    environment:
+      AAS_URL: http://rice-coop-aas:8081
+      COOPERATIVE_ID: rice_cooperative
+      CROP: rice
+      PLOT_IDS: rice_plot_1,rice_plot_2,rice_plot_3,rice_plot_4,rice_plot_5
+      HEALTHY_LABEL: "none"
+      DELEGATE_BASE: http://rice-coop-logic:5000/invoke
+    depends_on: [rice-coop-aas]
+
+  rice-coop-logic:
+    <<: *coop-logic
+    container_name: rice-coop-logic
+    ports: ["8300:5000"]
+    volumes:
+      - ./rice_coop/config.yaml:/app/config.yaml:ro
+      - ./agreement.yaml:/app/agreement.yaml:ro
+    environment:
+      <<: *coop-env
+      AAS_URL: http://rice-coop-aas:8081
+      PLOTS_AAS_URL: http://rice-plots-aas:8081
+      PLOT_IDS: rice_plot_1,rice_plot_2,rice_plot_3,rice_plot_4,rice_plot_5
+    depends_on: [rice-coop-init]

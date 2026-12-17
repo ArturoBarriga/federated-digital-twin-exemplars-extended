@@ -1,0 +1,20 @@
+# Configuration maintained by the pepper cooperative (mounted in its cooperative DT).
+cooperative_id: pepper_cooperative
+crop: pepper
+
+# Demonstration credential (the agreement only stores its SHA-256 hash)
+credential: "demo-58553753c7af20d2577dd634652f06dc"
+
+vocabulary:
+  healthy: no_disease
+  diseases:
+    - TSWV              # tomato spotted wilt virus
+    - PMMoV             # pepper mild mottle virus
+
+susceptibility:
+  TSWV: [pepper, tomato]
+  PMMoV: [pepper]
+
+translations:
+  tomato_cooperative:
+    spotted_wilt: TSWV

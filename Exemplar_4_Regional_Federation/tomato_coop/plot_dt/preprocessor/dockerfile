@@ -1,0 +1,7 @@
+# Image Preprocessor service of a tomato plot DT
+# Decodes, resizes, and normalises the leaf images for the CNN.
+FROM python:3.11-slim
+WORKDIR /app
+COPY preprocessor_service.py .
+RUN pip install --no-cache-dir Flask==2.3.3 gunicorn==20.1.0 numpy==1.26.4 Pillow==10.4.0
+CMD ["gunicorn", "-w", "1", "-b", "0.0.0.0:8000", "preprocessor_service:app"]
