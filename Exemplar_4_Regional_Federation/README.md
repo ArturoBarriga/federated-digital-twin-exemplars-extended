@@ -1,5 +1,7 @@
 # Exemplar 4: Regional Federation for the Early Detection of Crop Disease Outbreaks
 
+For a video illustration of the implementation and execution of Exemplar 4, refer to minute 09:26 of the following video: https://youtu.be/AqHc9CWtjuA
+
 ## Overview
 
 Three independent cooperatives operate in the same irrigated farming area, each specialized in a different crop: processing tomato, pepper, and rice. The tomato, pepper, and rice cooperatives manage four, three, and five nearby plots, respectively. Some diseases affect several crops, whereas others affect only one. For instance, tomato spotted wilt virus (TSWV) affects both tomato and pepper but not rice, whereas rice blast affects rice but not tomato or pepper.
@@ -29,7 +31,7 @@ The federation comprises fifteen DTs: twelve plot DTs and three cooperative DTs.
 - Adapters: the tomato and pepper cooperative DTs access their plot DTs through an adapter that maps the AAS onto Ditto and NGSI-LD, respectively. The rice cooperative DT accesses its plot DTs directly, since they are also AASs.
 - Agreement: `agreement.yaml` lists the cooperatives that participate in the federation, their crops, the AAS interface of their cooperative DTs, and the hash of the credential that each cooperative must present when it sends an alert.
 
-<img src="architecture.jpg" alt="Architecture of the regional federation" width="900" />
+<img width="889" height="440" alt="fig5" src="https://github.com/user-attachments/assets/f8f341a9-d354-4d90-bb9c-0da91206a631" />
 
 The numbered circles of the figure correspond to the following steps:
 
