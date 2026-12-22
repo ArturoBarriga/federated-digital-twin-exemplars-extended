@@ -9,7 +9,7 @@ It covers the evaluation with implemented use cases (Section 5), the evaluation 
 ```text
 Replication_Package
 ├── implemented_use_cases
-│   └──implemented_FDT_assessments.xlsx
+│   └── implemented_FDT_assessments.xlsx
 ├── published_approaches
 │   └── published_FDT_assessments.xlsx
 └── inter_rater_agreement
