@@ -3,7 +3,7 @@
 For a video illustration of the implementation and execution of Exemplar 3, refer to minute 06:23 of the following video: https://youtu.be/AqHc9CWtjuA
 
 ## Overview
-A set of ten Digital Twins (DTs) is deployed across trees belonging to the same orchard, measuring leaf-turgor pressure (a water stress indicator). Each tree DT periodically sends heartbeat messages to all other DTs to announce its presence. For anomaly detection, each DT reads sensor data directly from every peer's AAS server, computes the population mean and standard deviation, and compares its own reading against the group. 
+A set of ten Digital Twins (DTs) is deployed across trees belonging to the same orchard, measuring leaf-turgor pressure (a water stress indicator). The orchard comprises the adjacent plots of two owners, who belong to the same agricultural cooperative. Each tree DT periodically sends heartbeat messages to all other DTs to announce its presence. For anomaly detection, each DT reads sensor data directly from every peer's AAS server, computes the population mean and standard deviation, and compares its own reading against the group. 
 
 If a tree's reading deviates significantly from its peers, beyond a configurable threshold, the DT raises a local anomaly flag, which can indicate either a diseased or stressed tree or a malfunctioning sensor. Each DT makes this decision independently, without any central mediator. A DT can leave the network at any time simply by stopping its heartbeats. The remaining peers detect the absence automatically and exclude it from subsequent analyses. A returning twin is reintegrated without negotiation when it resumes sending heartbeats.
 

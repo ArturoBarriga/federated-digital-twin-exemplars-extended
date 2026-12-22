@@ -2,12 +2,14 @@
 
 Assessment data of the article *"Heterogeneity, autonomy, and distribution: An analytical framework for characterizing and comparing federated digital twins"*, submitted to the journal *Information and Software Technology*.
 
-It covers the evaluation with published approaches (Section 6) and the inter-rater agreement analysis (Section 7). The implementation of the use cases (Section 5) is not part of this package. It is available in the four `Exemplar_*` folders at the [root of this repository](../README.md).
+It covers the evaluation with implemented use cases (Section 5), the evaluation with published approaches (Section 6), and the inter-rater agreement analysis (Section 7). The implementation of the use cases is available in the four `Exemplar_*` folders at the [root of this repository](../README.md).
 
 ## Structure
 
 ```text
 Replication_Package
+├── implemented_use_cases
+│   └──implemented_FDT_assessments.xlsx
 ├── published_approaches
 │   └── published_FDT_assessments.xlsx
 └── inter_rater_agreement
@@ -15,6 +17,18 @@ Replication_Package
     ├── ratings
     └── analysis
 ```
+
+## Implemented Use Cases
+
+The framework was applied to the four use cases implemented by the authors, namely the centralized, hierarchical, peer-to-peer, and regional federations.
+
+`implemented_FDT_assessments.xlsx` documents these assessments in one sheet per use case. Each sheet identifies the exemplar that implements the use case and refers to the sections of the article that describe it. It then includes one row for each of the fifteen subdimensions, with the following columns:
+
+| Column | Content |
+| ------ | ------- |
+| Level | Assigned level, as reported in Section 5.6 of the article |
+| Location in the exemplar | Files of the exemplar that contain the evidence, relative to its folder |
+| Justification | Rationale of the assigned level |
 
 ## Published Approaches
 

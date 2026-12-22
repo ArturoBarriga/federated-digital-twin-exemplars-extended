@@ -2,7 +2,7 @@ This repository contains the implementation of four agricultural federated digit
 
 Each exemplar implements one of the use cases of the article and follows a different architectural style: centralized (water allocation among farms), hierarchical (precision irrigation within a farm), peer-to-peer (detection of anomalous trees in an orchard), and regional (early detection of crop disease outbreaks across cooperatives). The exemplars are built with open-source digital twin platforms, namely Eclipse Ditto, Eclipse BaSyx, and FIWARE Orion-LD, and are deployed as Docker containers with simulated physical counterparts. Exemplars 1 to 3 were introduced in the Engineering of Digital Twins conference (EDTconf) extended abstract that this article extends, whereas Exemplar 4 is new.
 
-The replication package contains the supporting evidence and justification of each level assigned to the five published approaches analyzed in the article, as well as the individual assessments of the four raters who participated in the inter-rater agreement analysis.
+The replication package contains the supporting evidence and justification of each level assigned to the four implemented use cases and to the five published approaches analyzed in the article, as well as the individual assessments of the four raters who participated in the inter-rater agreement analysis.
 
 A video illustrating how each exemplar is implemented and run: https://youtu.be/AqHc9CWtjuA
 
@@ -31,7 +31,7 @@ Each folder has its own `README.md` with instructions to build, run, and test th
 
 ## Replication Package
 
-The [Replication_Package](./Replication_Package/README.md) folder contains the assessments of the published approaches and the data of the inter-rater agreement analysis reported in the article.
+The [Replication_Package](./Replication_Package/README.md) folder contains the assessments of the implemented use cases and of the published approaches, and the data of the inter-rater agreement analysis reported in the article.
 
 
 ## Authors
