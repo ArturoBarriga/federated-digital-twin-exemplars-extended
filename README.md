@@ -1,10 +1,10 @@
-## Overview
+This repository contains the implementation of four agricultural federated digital twin exemplars and the replication package of the article *"Heterogeneity, autonomy, and distribution: An analytical framework for characterizing and comparing federated digital twins"*, submitted to the journal *Information and Software Technology*.
 
-This repository contains the implementation and execution instructions for four federated digital twin exemplars. Each exemplar follows a different architectural style: centralized, hierarchical, peer-to-peer, and regional.
+Each exemplar implements one of the use cases of the article and follows a different architectural style: centralized (water allocation among farms), hierarchical (precision irrigation within a farm), peer-to-peer (detection of anomalous trees in an orchard), and regional (early detection of crop disease outbreaks across cooperatives). The exemplars are built with open-source digital twin platforms, namely Eclipse Ditto, Eclipse BaSyx, and FIWARE Orion-LD, and are deployed as Docker containers with simulated physical counterparts. Exemplars 1 to 3 were introduced in the Engineering of Digital Twins conference (EDTconf) extended abstract that this article extends, whereas Exemplar 4 is new.
 
-The exemplars implement the use cases of the article *"Heterogeneity, autonomy, and distribution: An analytical framework for characterizing and comparing federated digital twins"*, submitted to the journal *Information and Software Technology*. This article extends the Engineering of Digital Twins conference (EDTconf) extended abstract, which introduced Exemplars 1 to 3. Exemplar 4 is new in the extended version.
+The replication package contains the supporting evidence and justification of each level assigned to the five published approaches analyzed in the article, as well as the individual assessments of the four raters who participated in the inter-rater agreement analysis.
 
-A video showing how each exemplar is implemented and run: https://youtu.be/AqHc9CWtjuA
+A video illustrating how each exemplar is implemented and run: https://youtu.be/AqHc9CWtjuA
 
 ## Repository Structure
 
@@ -13,7 +13,8 @@ A video showing how each exemplar is implemented and run: https://youtu.be/AqHc9
 ├── Exemplar_1_Centralized_Federation
 ├── Exemplar_2_Hierarchical_Federation
 ├── Exemplar_3_Peer_to_Peer_Federation
-└── Exemplar_4_Regional_Federation
+├── Exemplar_4_Regional_Federation
+└── Replication_Package
 ```
 
 ## Exemplars
@@ -26,6 +27,11 @@ Each folder has its own `README.md` with instructions to build, run, and test th
 | [Exemplar 2](./Exemplar_2_Hierarchical_Federation/README.md) | Hierarchical | EDTconf paper |
 | [Exemplar 3](./Exemplar_3_Peer_to_Peer_Federation/README.md) | Peer-to-peer | EDTconf paper |
 | [Exemplar 4](./Exemplar_4_Regional_Federation/README.md) | Regional | Extended version |
+
+
+## Replication Package
+
+The [Replication_Package](./Replication_Package/README.md) folder contains the assessments of the published approaches and the data of the inter-rater agreement analysis reported in the article.
 
 
 ## Authors
