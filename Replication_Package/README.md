@@ -18,7 +18,9 @@ Replication_Package
 
 ## Published Approaches
 
-`published_FDT_assessments.xlsx` contains one sheet per approach, with its reference, the assessed federation, and the following information for each of the fifteen subdimensions:
+The framework was applied to five federated digital twin approaches published by other authors, relying exclusively on the information reported in each publication. The approaches belong to different domains, namely healthcare ([Giulianelli et al., 2026](https://doi.org/10.1016/j.future.2025.108219)), oil refining ([Schroeder et al., 2021](https://doi.org/10.1109/JPROC.2020.3032444)), agriculture ([Vergara-Marcillo et al., 2025](https://doi.org/10.1007/978-3-031-97632-2_5)), urban logistics ([Liu et al., 2025](https://doi.org/10.1016/j.ijpe.2025.109772)), and UAV-based target tracking ([Zhou et al., 2023](https://doi.org/10.1109/TMC.2023.3335386)).
+
+`published_FDT_assessments.xlsx` documents these assessments in one sheet per approach. Each sheet gives the full reference of the publication, specifies which federation was assessed, and refers to the section of the article that discusses it. It then includes one row for each of the fifteen subdimensions, with the following columns:
 
 | Column | Content |
 | ------ | ------- |
@@ -29,7 +31,7 @@ Replication_Package
 
 ## Inter-Rater Agreement
 
-Four raters (R1–R4) independently assessed the approaches of Giulianelli et al., Schroeder et al., Liu et al., and Zhou et al. The approach of Vergara-Marcillo et al. was used for training. R1 and R2 are authors of the article, whereas R3 and R4 are not.
+This analysis examines how consistently different raters apply the assessment criteria of the framework. After a training exercise with the approach of Vergara-Marcillo et al., four raters independently assessed the other four published approaches, relying only on the corresponding publications. Each rater produced 60 assessments, one for each of the fifteen subdimensions of each approach, which were compared without any prior discussion among the raters. R1 and R2 are authors of the article, whereas R3 and R4 are not.
 
 - `training`: material provided to the raters and calibration exercise.
 - `ratings`: one spreadsheet per rater, with the level, evidence location, and rationale of each assessment.
